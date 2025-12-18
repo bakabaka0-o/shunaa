@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Discord Bot Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;font-family:Poppins,sans-serif}
+body{margin:0;background:#0b0f1a;color:#fff}
+.hidden{display:none}
+a{text-decoration:none;color:inherit}
+
+/* Layout */
+.container{max-width:1200px;margin:auto;padding:30px}
+button{background:#5865F2;border:none;padding:12px 20px;border-radius:10px;color:#fff;font-weight:600;cursor:pointer}
+input,select{width:100%;padding:10px;border-radius:8px;border:none;background:#1c2340;color:#fff}
+
+/* Login */
+.login{height:100vh;display:flex;align-items:center;justify-content:center}
+.login-card{background:#12172a;padding:40px;border-radius:18px;width:360px;text-align:center;box-shadow:0 0 40px rgba(0,0,0,.6)}
+.login-card h1{margin-bottom:5px}
+.login-card p{opacity:.7;font-size:14px}
+.login-btn{margin-top:25px}
+
+/* Header */
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.user{display:flex;align-items:center;gap:10px}
+.user img{width:40px;border-radius:50%}
+
+/* Guilds */
+.guilds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.guild{background:#12172a;padding:20px;border-radius:16px;cursor:pointer;transition:.2s}
+.guild:hover{background:#1a2040;transform:translateY(-4px)}
+.guild img{width:50px;border-radius:50%}
+
+/* Settings */
+.settings{background:#12172a;padding:25px;border-radius:18px;margin-top:30px}
+.settings h3{margin-top:0}
+.field{margin-bottom:15px}
+.logout{background:#ff4d4d;margin-left:10px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login">
+  <div class="login-card">
+    <h1>Bot Dashboard</h1>
+    <p>Manage your Discord server easily</p>
+    <button class="login-btn" onclick="login()">Login with Discord</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="container hidden" id="dashboard">
+
+<header>
+  <h2>Dashboard</h2>
+  <div class="user">
+    <img id="avatar">
+    <span id="username"></span>
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<h3>Your Servers</h3>
+<div class="guilds" id="guilds"></div>
+
+<div class="settings hidden" id="settings">
+  <h3>Server Settings</h3>
+
+  <div class="field">
+    <label>Welcome Channel</label>
+    <input id="welcome_channel" placeholder="#welcome">
+  </div>
+
+  <div class="field">
+    <label>Welcome Message</label>
+    <input id="welcome_message" placeholder="Welcome {user}!">
+  </div>
+
+  <div class="field">
+    <label>Logs Channel</label>
+    <input id="logs_channel" placeholder="#logs">
+  </div>
+
+  <div class="field">
+    <label>XP System</label>
+    <select id="xp">
+      <option value="on">Enabled</option>
+      <option value="off">Disabled</option>
+    </select>
+  </div>
+
+  <button onclick="saveSettings()">Save Settings</button>
+</div>
+
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const BACKEND = "https://shuna-chi.vercel.app"; // رابط الـ backend على Vercel
+
+/* ================= AUTH ================= */
+function login(){
+  window.location.href = BACKEND + "/api/login";
+}
+
+function logout(){
+  localStorage.clear();
+  location.reload();
+}
+
+/* ================= LOAD USER ================= */
+async function loadUser(){
+  try {
+    const res = await fetch(BACKEND + "/api/user");
+    if(!res.ok) return;
+    const data = await res.json();
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+
+    document.getElementById("username").innerText = data.username;
+    document.getElementById("avatar").src = data.avatar;
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+/* ================= LOAD GUILDS ================= */
+async function loadGuilds(){
+  try {
+    const res = await fetch(BACKEND + "/api/guilds");
+    if(!res.ok) return;
+    const guilds = await res.json();
+
+    const box = document.getElementById("guilds");
+    box.innerHTML = "";
+
+    guilds.forEach(g=>{
+      box.innerHTML += `
+        <div class="guild" onclick="openSettings('${g.id}')">
+          <img src="${g.icon}">
+          <h4>${g.name}</h4>
+        </div>`;
+    });
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+/* ================= SETTINGS ================= */
+let currentGuild = null;
+
+function openSettings(id){
+  currentGuild = id;
+  document.getElementById("settings").classList.remove("hidden");
+}
+
+async function saveSettings(){
+  const data = {
+    guild_id: currentGuild,
+    welcome_channel: welcome_channel.value,
+    welcome_message: welcome_message.value,
+    logs_channel: logs_channel.value,
+    xp: xp.value
+  };
+
+  try {
+    await fetch(BACKEND + "/api/save", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(data)
+    });
+    alert("Settings Saved ✔");
+  } catch(e) {
+    console.error(e);
+    alert("Error saving settings");
+  }
+}
+
+/* ================= INIT ================= */
+loadUser();
+loadGuilds();
+</script>
+
+</body>
+</html>
